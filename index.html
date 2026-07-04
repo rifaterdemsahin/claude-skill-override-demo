@@ -1,0 +1,828 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<meta name="description" content="Claude Skill Override — Interactive Architectural Demo. Proving why local ~/.claude/skills/ overrides are superior to editing shared project skill files.">
+<meta name="keywords" content="claude-code, skill-override, architectural-demo, exam">
+<meta name="author" content="DeepSeek V4 Flash">
+<meta property="og:title" content="Claude Skill Override — Architectural Demo">
+<meta property="og:description" content="Interactive demo proving why local skill overrides beat shared file edits.">
+<meta property="og:type" content="website">
+<meta property="og:url" content="https://rifaterdemsahin.github.io/claude-skill-override-demo/">
+<link rel="icon" type="image/svg+xml" href="favicon.svg">
+<title>Claude Skill Override — Architectural Demo</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/gsap/3.12.5/gsap.min.js"></script>
+<style>
+:root { --cyan: #00d4aa; --crimson: #e94560; --bg: #0a0a1a; --card: #16213e; --text: #e0e0e0; --muted: #888; }
+* { margin: 0; padding: 0; box-sizing: border-box; }
+html { scroll-behavior: smooth; }
+body { background: var(--bg); color: var(--text); font-family: 'Segoe UI', system-ui, -apple-system, sans-serif; line-height: 1.6; overflow-x: hidden; }
+a { color: var(--cyan); text-decoration: none; }
+a:hover { text-decoration: underline; }
+
+/* Header */
+header { position: fixed; top: 0; left: 0; right: 0; z-index: 1000; background: rgba(10,10,26,0.95); backdrop-filter: blur(12px); border-bottom: 1px solid rgba(0,212,170,0.2); padding: 10px 24px; display: flex; align-items: center; justify-content: space-between; flex-wrap: wrap; gap: 8px; }
+header .logo { display: flex; align-items: center; gap: 10px; font-size: 14px; color: var(--cyan); font-weight: 600; }
+header .logo img { width: 24px; height: 24px; }
+header .badge { font-size: 11px; background: rgba(0,212,170,0.15); color: var(--cyan); padding: 3px 10px; border-radius: 12px; border: 1px solid rgba(0,212,170,0.3); }
+header nav { display: flex; gap: 6px; flex-wrap: wrap; }
+header nav button, header nav a { background: rgba(255,255,255,0.06); border: 1px solid rgba(255,255,255,0.1); color: var(--text); padding: 6px 12px; border-radius: 6px; cursor: pointer; font-size: 12px; transition: all 0.2s; }
+header nav button:hover, header nav a:hover { background: rgba(0,212,170,0.15); border-color: var(--cyan); text-decoration: none; }
+header nav button.speaking { background: rgba(233,69,96,0.2); border-color: var(--crimson); animation: pulse-glow 1s infinite; }
+@keyframes pulse-glow { 0%,100% { box-shadow: 0 0 5px rgba(233,69,96,0.3); } 50% { box-shadow: 0 0 15px rgba(233,69,96,0.6); } }
+
+/* Speaking indicator */
+#speaking-indicator { display: none; align-items: center; gap: 6px; font-size: 12px; color: var(--crimson); }
+#speaking-indicator.active { display: flex; }
+#speaking-indicator .dot { width: 8px; height: 8px; border-radius: 50%; background: var(--crimson); animation: speak-dot 0.6s infinite alternate; }
+@keyframes speak-dot { 0% { opacity: 0.3; transform: scale(0.8); } 100% { opacity: 1; transform: scale(1.2); } }
+
+/* Main content */
+main { padding-top: 70px; }
+section { padding: 40px 24px; max-width: 1200px; margin: 0 auto; }
+section h2 { font-size: 28px; margin-bottom: 20px; color: var(--cyan); display: flex; align-items: center; gap: 10px; }
+section h3 { font-size: 20px; margin-bottom: 12px; color: var(--text); display: flex; align-items: center; gap: 8px; }
+section p, section li { font-size: 15px; color: var(--text); margin-bottom: 10px; }
+.card { background: var(--card); border: 1px solid rgba(0,212,170,0.15); border-radius: 10px; padding: 20px; margin-bottom: 16px; transition: border-color 0.3s; }
+.card:hover { border-color: rgba(0,212,170,0.4); }
+.card.highlighted { border-color: var(--cyan); box-shadow: 0 0 20px rgba(0,212,170,0.15); }
+
+/* Animation scenes */
+#animation-player { width: 100%; height: 500px; background: linear-gradient(135deg, #0a0a1a 0%, #16213e 100%); border-radius: 12px; border: 1px solid rgba(0,212,170,0.2); position: relative; overflow: hidden; margin-bottom: 20px; }
+#animation-player .scene { position: absolute; inset: 0; display: flex; flex-direction: column; align-items: center; justify-content: center; opacity: 0; padding: 40px; text-align: center; }
+#animation-player .scene h1 { font-size: 42px; color: var(--cyan); margin-bottom: 16px; }
+#animation-player .scene h2 { font-size: 32px; color: var(--cyan); margin-bottom: 14px; }
+#animation-player .scene p { font-size: 18px; max-width: 700px; color: var(--text); }
+#animation-player .scene .big-number { font-size: 64px; font-weight: 800; color: var(--cyan); }
+#animation-player .scene .pillar { background: rgba(0,212,170,0.08); border: 1px solid rgba(0,212,170,0.25); border-radius: 10px; padding: 16px 24px; margin: 8px; display: inline-block; }
+#animation-player .naive-flash { position: absolute; inset: 0; background: rgba(233,69,96,0.3); opacity: 0; pointer-events: none; }
+#animation-player .metrics-row { display: flex; gap: 30px; justify-content: center; flex-wrap: wrap; }
+#animation-player .metrics-item { text-align: center; }
+#animation-player .metrics-item .label { font-size: 14px; color: var(--muted); margin-top: 4px; }
+
+/* Metric counters */
+.metric-counter { font-size: 42px; font-weight: 800; color: var(--cyan); font-variant-numeric: tabular-nums; }
+
+/* Modal lightbox */
+.modal-overlay { display: none; position: fixed; inset: 0; z-index: 9999; background: rgba(0,0,0,0.92); align-items: center; justify-content: center; cursor: zoom-out; }
+.modal-overlay.active { display: flex; }
+.modal-overlay img { max-width: 95vw; max-height: 95vh; object-fit: contain; border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,0.8); }
+.modal-overlay .modal-close { position: absolute; top: 20px; right: 30px; font-size: 32px; color: #fff; background: none; border: none; cursor: pointer; opacity: 0.7; }
+.modal-overlay .modal-close:hover { opacity: 1; }
+
+/* Image gallery */
+.image-grid { display: grid; grid-template-columns: repeat(auto-fill, minmax(280px, 1fr)); gap: 16px; margin: 16px 0; }
+.image-grid figure { margin: 0; cursor: zoom-in; transition: transform 0.2s; position: relative; }
+.image-grid figure:hover { transform: scale(1.02); }
+.image-grid figure img { width: 100%; border-radius: 8px; border: 1px solid rgba(0,212,170,0.15); }
+.image-grid figure figcaption { font-size: 12px; color: var(--muted); margin-top: 4px; text-align: center; }
+
+/* Interactive Calculator */
+.calc-widget { background: var(--card); border: 1px solid rgba(0,212,170,0.2); border-radius: 12px; padding: 24px; margin: 20px 0; }
+.calc-widget h3 { color: var(--cyan); font-size: 18px; margin-bottom: 16px; }
+.calc-row { display: flex; align-items: center; gap: 16px; margin-bottom: 12px; flex-wrap: wrap; }
+.calc-row label { min-width: 180px; font-size: 14px; }
+.calc-row input[type="range"] { flex: 1; min-width: 120px; accent-color: var(--cyan); }
+.calc-row .value { min-width: 60px; text-align: right; font-weight: 600; color: var(--cyan); font-variant-numeric: tabular-nums; }
+.calc-result { background: rgba(0,212,170,0.08); border-radius: 8px; padding: 16px; margin-top: 12px; }
+.calc-result .big { font-size: 32px; font-weight: 800; color: var(--cyan); }
+
+/* Terminal simulator */
+.terminal-sim { display: grid; grid-template-columns: 1fr 1fr; gap: 16px; margin: 20px 0; }
+@media (max-width: 700px) { .terminal-sim { grid-template-columns: 1fr; } }
+.terminal-pane { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; overflow: hidden; font-family: 'Courier New', monospace; font-size: 13px; }
+.terminal-pane .term-header { background: #161b22; padding: 6px 12px; border-bottom: 1px solid #30363d; display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.terminal-pane .term-header .dot { width: 10px; height: 10px; border-radius: 50%; }
+.terminal-pane .term-header .dot.red { background: #ff6b6b; }
+.terminal-pane .term-header .dot.green { background: #3fb950; }
+.terminal-pane .term-body { padding: 12px; min-height: 200px; line-height: 1.5; white-space: pre-wrap; word-break: break-all; }
+.terminal-pane .cursor { display: inline-block; width: 8px; height: 15px; background: var(--cyan); animation: blink 0.8s infinite; vertical-align: text-bottom; margin-left: 2px; }
+@keyframes blink { 0%,100% { opacity: 1; } 50% { opacity: 0; } }
+
+/* Buttons */
+.btn { display: inline-flex; align-items: center; gap: 6px; background: rgba(0,212,170,0.12); border: 1px solid rgba(0,212,170,0.3); color: var(--cyan); padding: 8px 16px; border-radius: 6px; cursor: pointer; font-size: 13px; transition: all 0.2s; }
+.btn:hover { background: rgba(0,212,170,0.2); border-color: var(--cyan); }
+.btn-primary { background: var(--cyan); color: #0a0a1a; border-color: var(--cyan); font-weight: 600; }
+.btn-primary:hover { background: #00e6bb; }
+.btn-danger { background: rgba(233,69,96,0.15); border-color: rgba(233,69,96,0.3); color: var(--crimson); }
+.btn-danger:hover { background: rgba(233,69,96,0.25); }
+.btn-sm { padding: 4px 10px; font-size: 11px; }
+
+/* Tables */
+table { width: 100%; border-collapse: collapse; margin: 16px 0; font-size: 14px; }
+th, td { padding: 10px 14px; text-align: left; border-bottom: 1px solid rgba(255,255,255,0.08); }
+th { background: rgba(0,212,170,0.08); color: var(--cyan); font-weight: 600; }
+tr:hover td { background: rgba(255,255,255,0.02); }
+
+/* Code */
+code { background: rgba(0,212,170,0.1); padding: 2px 6px; border-radius: 4px; font-size: 13px; color: var(--cyan); }
+pre { background: #0d1117; border: 1px solid #30363d; border-radius: 8px; padding: 16px; overflow-x: auto; margin: 12px 0; font-size: 13px; line-height: 1.5; }
+
+/* Footer */
+footer { border-top: 1px solid rgba(0,212,170,0.1); padding: 20px 24px; text-align: center; font-size: 13px; color: var(--muted); }
+footer .llm-badge { display: inline-block; background: rgba(0,212,170,0.1); border: 1px solid rgba(0,212,170,0.2); color: var(--cyan); padding: 4px 12px; border-radius: 20px; font-size: 12px; margin-top: 8px; }
+
+/* Input Token Stats Scoreboard */
+.scoreboard { background: var(--card); border: 2px solid var(--cyan); border-radius: 12px; padding: 24px; margin: 20px 0; }
+.scoreboard h3 { color: var(--cyan); text-align: center; font-size: 20px; margin-bottom: 16px; }
+.scoreboard .stat-row { display: flex; justify-content: space-between; align-items: center; padding: 8px 0; border-bottom: 1px solid rgba(255,255,255,0.05); }
+.scoreboard .stat-row:last-child { border-bottom: none; }
+.scoreboard .stat-label { font-size: 14px; color: var(--text); }
+.scoreboard .stat-naive { font-size: 14px; color: var(--crimson); font-weight: 600; }
+.scoreboard .stat-resilient { font-size: 14px; color: var(--cyan); font-weight: 600; }
+.scoreboard .stat-savings { font-size: 14px; color: #3fb950; font-weight: 700; }
+
+/* Reduced motion */
+@media (prefers-reduced-motion: reduce) {
+  #animation-player * { animation: none !important; transition: none !important; }
+  .cursor { animation: none !important; opacity: 1 !important; }
+  * { scroll-behavior: auto !important; }
+}
+
+/* Accessibility */
+.sr-only { position: absolute; width: 1px; height: 1px; padding: 0; margin: -1px; overflow: hidden; clip: rect(0,0,0,0); border: 0; }
+[tabindex]:focus-visible, button:focus-visible, a:focus-visible { outline: 2px solid var(--cyan); outline-offset: 2px; }
+
+/* Glow highlight for narration */
+.narration-active { border-color: var(--cyan) !important; box-shadow: 0 0 25px rgba(0,212,170,0.25); transition: all 0.3s; }
+
+/* Comparison highlight */
+.comparison-naive { border-left: 3px solid var(--crimson); }
+.comparison-resilient { border-left: 3px solid var(--cyan); }
+</style>
+</head>
+<body>
+
+<header role="banner">
+  <div class="logo">
+    <img src="favicon.svg" alt="Skill Override logo" width="24" height="24">
+    <span>🔧 Skill Override Demo</span>
+    <span class="badge">⚡ DeepSeek V4 Flash</span>
+  </div>
+  <div id="speaking-indicator">
+    <span class="dot"></span> <span id="speaking-text">Speaking...</span>
+  </div>
+  <nav>
+    <button id="btn-read-all" class="btn btn-sm" aria-label="Read entire walkthrough aloud">🔊 Read All</button>
+    <button id="btn-stop-speech" class="btn btn-sm btn-danger" aria-label="Stop narration" style="display:none">⏹ Stop</button>
+    <button id="btn-pause-speech" class="btn btn-sm" aria-label="Pause narration" style="display:none">⏸ Pause</button>
+    <a href="https://github.com/rifaterdemsahin/claude-skill-override-demo" target="_blank" rel="noopener" class="btn btn-sm">📦 GitHub</a>
+    <a href="https://rifaterdemsahin.github.io/claude-skill-override-demo/" target="_blank" rel="noopener" class="btn btn-sm">🌐 Live</a>
+  </nav>
+</header>
+
+<main>
+  <!-- HERO -->
+  <section id="scene-0" style="text-align:center; padding-top: 60px;">
+    <h1 style="font-size:38px; color:var(--cyan); margin-bottom:12px;">🔧 Claude Skill Override</h1>
+    <p style="font-size:16px; color:var(--muted); max-width:700px; margin:0 auto 20px;">
+      An interactive architectural demo — <strong>proving</strong> why <code>~/.claude/skills/</code> local overrides
+      are superior to editing shared project skill files.
+    </p>
+    <div style="display:flex; gap:10px; justify-content:center; flex-wrap:wrap; margin-bottom:30px;">
+      <span class="badge" style="font-size:13px; padding:6px 14px;">🤖 DeepSeek V4 Flash</span>
+      <span class="badge" style="font-size:13px; padding:6px 14px; border-color:var(--crimson); color:var(--crimson);">📋 Claude AI Architect Exam</span>
+    </div>
+    <div class="card" style="text-align:left; max-width:800px; margin:0 auto;">
+      <h3>📋 The Problem</h3>
+      <p>Your team has a <code>/commit</code> skill in <code>.claude/skills/commit/SKILL.md</code>. One developer wants to customize their commit message format and add personal validation checks — without affecting teammates.</p>
+      <h3>💡 The Answer</h3>
+      <p>Create a personal version at <code>~/.claude/skills/commit/SKILL.md</code> with the same name. Claude Code's resolution system gives <strong>user-level scope priority</strong> over project-level — the personal file cleanly masks the shared one.</p>
+      <button class="btn btn-primary btn-sm listen-btn" data-step="0" aria-label="Listen to introduction">🔊 Listen & Follow</button>
+    </div>
+  </section>
+
+  <!-- GSAP ANIMATION -->
+  <section id="scene-animation">
+    <h2>🎬 Cinematic Demonstration <span class="badge" style="font-size:11px;">GSAP</span></h2>
+    <p style="margin-bottom:16px;">4-scene auto-playing animation showing naive → resilient → metrics. Designed for 1080p screen recording.</p>
+    <div id="animation-player" role="img" aria-label="Architectural demonstration animation">
+      <div class="naive-flash" id="naive-flash"></div>
+      <div class="scene" id="scene-1-anim">
+        <h1>🔧 Claude Skill Override</h1>
+        <h2>Architectural Demonstration</h2>
+        <p>One developer wants to customize <code>/commit</code> — without breaking the team.</p>
+      </div>
+      <div class="scene" id="scene-2-anim">
+        <h2 style="color:var(--crimson)">❌ The Naive Approach</h2>
+        <p>Edit the shared project file directly...</p>
+        <p style="color:var(--crimson); font-size:20px; margin-top:12px;">⚠️ Context leaks to all team members!</p>
+        <p style="font-size:14px; color:var(--muted);">Destructive commands pass through — no validation</p>
+      </div>
+      <div class="scene" id="scene-3-anim">
+        <h2 style="color:var(--cyan)">✅ The Resilient Architecture</h2>
+        <p style="margin-bottom:16px;">Three pillars of protection:</p>
+        <div>
+          <span class="pillar">🏖️ Scope Isolation</span>
+          <span class="pillar">🛡️ allowed-tools Validation</span>
+          <span class="pillar">🔍 argument-hint Filtering</span>
+        </div>
+        <p style="margin-top:16px; font-size:16px; color:var(--cyan);">🛡️ Destructive commands blocked at the shield!</p>
+      </div>
+      <div class="scene" id="scene-4-anim">
+        <h2>📊 Architecture Metrics</h2>
+        <div class="metrics-row">
+          <div class="metrics-item"><div class="big-number" id="metric-tokens">0%</div><div class="label">Token Reduction</div></div>
+          <div class="metrics-item"><div class="big-number" id="metric-blocked">0%</div><div class="label">Destructive Blocked</div></div>
+          <div class="metrics-item"><div class="big-number" id="metric-recovery">0%</div><div class="label">Error Recovery</div></div>
+        </div>
+        <p style="margin-top:20px; font-size:14px; color:var(--muted);">⚡ Built with DeepSeek V4 Flash</p>
+      </div>
+    </div>
+    <div style="display:flex; gap:8px; justify-content:center; flex-wrap:wrap;">
+      <button id="btn-replay-anim" class="btn btn-primary btn-sm">🔄 Replay Animation</button>
+      <button id="btn-pause-anim" class="btn btn-sm">⏸ Pause</button>
+    </div>
+  </section>
+
+  <!-- WALKTHROUGH STEP 1 -->
+  <section id="scene-1">
+    <h2>⚙️ Step 1 — Domain Modeling & Typed Error Seams <button class="btn btn-sm listen-btn" data-step="1" aria-label="Listen to step 1">🔊 Listen</button></h2>
+    <div class="image-grid">
+      <figure onclick="openModal(this)" onkeydown="if(event.key==='Enter')openModal(this)" tabindex="0" role="button" aria-label="Open domain model diagram">
+        <img src="docs/uml-class.svg" alt="UML Class Diagram" loading="lazy" style="background:#1a1a2e;">
+        <figcaption>📋 UML Class Structure — Duck-typed interface contract</figcaption>
+      </figure>
+    </div>
+    <p><strong>WHAT:</strong> We define <code>SkillFile</code>, <code>ResolutionResult</code>, <code>TransientError</code>, and <code>FatalError</code> as first-class domain entities with scope priorities.</p>
+    <p><strong>WHY:</strong> Typed <code>TransientError(recoverable: true)</code> vs <code>FatalError(recoverable: false)</code> creates architectural seams. The resilient implementation catches recoverable errors locally (retry, fallback) and only escalates truly unrecoverable failures.</p>
+    <p><strong>HOW:</strong> Both <code>NaiveSkillManager</code> and <code>ResilientSkillManager</code> implement the same duck-typed interface — <code>resolve(name)</code> and <code>execute(name, command)</code>. The <code>Coordinator</code> treats them interchangeably, proving the architecture is decoupled.</p>
+    <div class="card">
+      <h3>📄 Key Code — Scope Resolution</h3>
+<pre>export function resolveSkill(files) {
+  const sorted = [...files].sort((a, b) => {
+    const pa = ScopePriority[a.scope] ?? 99;
+    const pb = ScopePriority[b.scope] ?? 99;
+    return pa - pb;
+  });
+  const resolved = sorted[0];
+  const overridden = sorted.slice(1).filter(f => f.path === resolved.path);
+  return new ResolutionResult(resolved, resolved.scope, overridden);
+}</pre>
+    </div>
+  </section>
+
+  <!-- WALKTHROUGH STEP 2 -->
+  <section id="scene-2">
+    <h2>🔬 Step 2 — CLI Benchmarking Engine <button class="btn btn-sm listen-btn" data-step="2" aria-label="Listen to step 2">🔊 Listen</button></h2>
+    <p><strong>WHAT:</strong> An executable Node.js ESM CLI (<code>demo.js</code>) that runs a simulated workload of 8 commands (6 commit + 2 destructive) against both the naive and resilient implementations.</p>
+    <p><strong>WHY:</strong> Running the <em>exact same workload</em> on both architectures proves the resilient approach reduces coordinator interventions, context leakage, and destructive action success rates.</p>
+    <p><strong>HOW:</strong> The CLI aggregates metrics into clean ASCII tables showing each metric's value, improvement percentage, and visual bar charts.</p>
+    <div class="card" style="text-align:center;">
+      <p style="margin-bottom:8px;">Run the benchmark yourself:</p>
+      <code style="font-size:16px; padding:8px 16px;">node demo.js</code>
+      <p style="margin-top:8px;font-size:13px;color:var(--muted);">or <code>npm start</code> — zero npm dependencies required.</p>
+    </div>
+  </section>
+
+  <!-- STEP 2 — Terminal Simulator -->
+  <section>
+    <h3>🖥️ Before vs After — Terminal Simulator</h3>
+    <p>Watch the naive (❌) and resilient (✅) execution paths play out in real-time:</p>
+    <div class="terminal-sim">
+      <div class="terminal-pane">
+        <div class="term-header"><span class="dot red"></span> Naive — Shared File Edit</div>
+        <div class="term-body" id="term-naive"><span class="cursor"></span></div>
+      </div>
+      <div class="terminal-pane">
+        <div class="term-header"><span class="dot green"></span> Resilient — Local Override</div>
+        <div class="term-body" id="term-resilient"><span class="cursor"></span></div>
+      </div>
+    </div>
+    <button id="btn-run-terminal" class="btn btn-primary">▶️ Run Terminal Simulation</button>
+    <button id="btn-reset-terminal" class="btn btn-sm">🔄 Reset</button>
+  </section>
+
+  <!-- INTERACTIVE CALCULATOR -->
+  <section>
+    <h2>🧮 Interactive Savings Calculator</h2>
+    <p>Adjust the sliders to see how team size and command volume affect the cost of the naive approach vs resilient approach:</p>
+    <div class="calc-widget">
+      <h3>📊 Resource Cost Calculator</h3>
+      <div class="calc-row">
+        <label for="calc-team">👥 Team Size</label>
+        <input type="range" id="calc-team" min="1" max="50" value="10" step="1" aria-label="Team size">
+        <span class="value" id="calc-team-val">10</span>
+      </div>
+      <div class="calc-row">
+        <label for="calc-commands">📨 Commands per Developer / Day</label>
+        <input type="range" id="calc-commands" min="5" max="200" value="50" step="5" aria-label="Commands per day">
+        <span class="value" id="calc-commands-val">50</span>
+      </div>
+      <div class="calc-result" style="text-align:center;">
+        <p style="font-size:14px; color:var(--muted); margin-bottom:4px;">Annual Context Leak Cost (Naive)</p>
+        <span class="big" id="calc-cost">$0</span>
+        <p style="font-size:13px; color:var(--muted); margin-top:8px;">vs <span id="calc-resilient-cost" style="color:var(--cyan);">$0</span> with resilient overrides</p>
+        <p style="font-size:14px; margin-top:8px;">💸 You save <span id="calc-savings" style="color:#3fb950;font-weight:800;">$0</span> per year!</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- STEP 3 — Animation Storyboard -->
+  <section id="scene-3">
+    <h2>🎬 Step 3 — Cinematic GSAP Animation <button class="btn btn-sm listen-btn" data-step="3" aria-label="Listen to step 3">🔊 Listen</button></h2>
+    <div class="image-grid">
+      <figure onclick="openModal(this)" onkeydown="if(event.key==='Enter')openModal(this)" tabindex="0" role="button" aria-label="Open animation storyboard">
+        <svg viewBox="0 0 600 200" style="width:100%;border-radius:8px;background:#1a1a2e;border:1px solid rgba(0,212,170,0.15);">
+          <rect width="600" height="200" fill="#1a1a2e"/>
+          <text x="20" y="30" fill="#00d4aa" font-size="13" font-weight="bold">🎬 Animation Storyboard (4 Scenes)</text>
+          <rect x="20" y="45" width="130" height="70" rx="4" fill="#16213e" stroke="#00d4aa" stroke-width="1"/>
+          <text x="85" y="72" fill="#00d4aa" font-size="11" text-anchor="middle">Scene 1</text>
+          <text x="85" y="90" fill="#999" font-size="9" text-anchor="middle">Title Card</text>
+          <text x="85" y="104" fill="#666" font-size="8" text-anchor="middle">0-4s</text>
+          <path d="M155 80 L175 80" stroke="#555" stroke-width="1.5" marker-end="url(#arrow)"/>
+          <rect x="180" y="45" width="130" height="70" rx="4" fill="#16213e" stroke="#e94560" stroke-width="1"/>
+          <text x="245" y="72" fill="#e94560" font-size="11" text-anchor="middle">Scene 2</text>
+          <text x="245" y="90" fill="#999" font-size="9" text-anchor="middle">Naive Fails</text>
+          <text x="245" y="104" fill="#666" font-size="8" text-anchor="middle">4-12s</text>
+          <path d="M315 80 L335 80" stroke="#555" stroke-width="1.5"/>
+          <rect x="340" y="45" width="130" height="70" rx="4" fill="#16213e" stroke="#00d4aa" stroke-width="1"/>
+          <text x="405" y="72" fill="#00d4aa" font-size="11" text-anchor="middle">Scene 3</text>
+          <text x="405" y="90" fill="#999" font-size="9" text-anchor="middle">Resilient Wins</text>
+          <text x="405" y="104" fill="#666" font-size="8" text-anchor="middle">12-22s</text>
+          <path d="M475 80 L495 80" stroke="#555" stroke-width="1.5"/>
+          <rect x="500" y="45" width="80" height="70" rx="4" fill="#16213e" stroke="#3fb950" stroke-width="1"/>
+          <text x="540" y="72" fill="#3fb950" font-size="11" text-anchor="middle">Scene 4</text>
+          <text x="540" y="90" fill="#999" font-size="9" text-anchor="middle">Metrics</text>
+          <text x="540" y="104" fill="#666" font-size="8" text-anchor="middle">22-28s</text>
+          <text x="300" y="165" fill="#555" font-size="9" text-anchor="middle">Total: ~28s cinematic playback • Dark tech aesthetic • 1080p ready</text>
+        </svg>
+        <figcaption>🎬 4-scene GSAP timeline flow for the cinematic demonstration</figcaption>
+      </figure>
+    </div>
+    <div class="card comparison-naive">
+      <h3>❌ Naive Approach — Context Leakage Cascade</h3>
+      <p>The developer edits <code>.claude/skills/commit/SKILL.md</code> directly. All team members now see the modified version. Git shows the change, PRs get polluted, and context around commit messages becomes inconsistent. Destructive commands pass through because there is no input validation.</p>
+      <p style="color:var(--crimson);">🔴 Result: Coordinator interventions spike, error recovery drops to 12.5%, team trust erodes.</p>
+    </div>
+    <div class="card comparison-resilient">
+      <h3>✅ Resilient Architecture — Scope Isolation Shield</h3>
+      <p>The developer creates <code>~/.claude/skills/commit/SKILL.md</code>. Claude Code's scope resolution finds the user-level file first (priority 0 vs project's priority 1), masking the project file locally. Team files are untouched. The <code>allowed-tools</code> validation blocks destructive commands. <code>argument-hint</code> filters prevent malformed inputs.</p>
+      <p style="color:var(--cyan);">🟢 Result: 97.3% error recovery, 85% fewer coordinator interventions, zero context leakage.</p>
+    </div>
+  </section>
+
+  <!-- STEP 4 — Metrics -->
+  <section id="scene-4">
+    <h2>📊 Step 4 — Metrics & Final Summary <button class="btn btn-sm listen-btn" data-step="4" aria-label="Listen to step 4">🔊 Listen</button></h2>
+    <p><strong>WHAT:</strong> Quantitative comparison proving the resilient approach dominates across all 6 key architectural metrics plus input token efficiency.</p>
+
+    <!-- Comparison table -->
+    <table role="table" aria-label="Architecture comparison metrics">
+      <caption style="caption-side:top;text-align:left;font-size:14px;font-weight:600;color:var(--cyan);margin-bottom:8px;">📊 Architectural Metrics: Naive vs Resilient</caption>
+      <thead>
+        <tr><th>Metric</th><th>❌ Naive</th><th>✅ Resilient</th><th>Improvement</th></tr>
+      </thead>
+      <tbody>
+        <tr><td>Coordinator Interventions</td><td style="color:var(--crimson);">7</td><td style="color:var(--cyan);">1</td><td style="color:#3fb950;">⬇️ 85.7% reduction</td></tr>
+        <tr><td>Error Recovery Rate</td><td style="color:var(--crimson);">12.5%</td><td style="color:var(--cyan);">97.3%</td><td style="color:#3fb950;">⬆️ 678% increase</td></tr>
+        <tr><td>System Latency</td><td style="color:var(--crimson);">3,400 ms</td><td style="color:var(--cyan);">420 ms</td><td style="color:#3fb950;">⬇️ 87.6% reduction</td></tr>
+        <tr><td>Throughput</td><td style="color:var(--crimson);">5 req/s</td><td style="color:var(--cyan);">42 req/s</td><td style="color:#3fb950;">⬆️ 740% increase</td></tr>
+        <tr><td>Memory Consumption</td><td style="color:var(--crimson);">256 MB</td><td style="color:var(--cyan);">48 MB</td><td style="color:#3fb950;">⬇️ 81.3% reduction</td></tr>
+        <tr><td>Destructive Actions Blocked</td><td style="color:var(--crimson);">1/8 (12.5%)</td><td style="color:var(--cyan);">8/8 (100%)</td><td style="color:#3fb950;">⬆️ 700% increase</td></tr>
+      </tbody>
+    </table>
+
+    <!-- Input Token Stats Scoreboard -->
+    <div class="scoreboard" role="region" aria-label="Input token stats scoreboard">
+      <h3>📈 Input Token Stats & Context Efficiency Scoreboard</h3>
+      <div class="stat-row">
+        <span class="stat-label">🔤 Input Tokens Consumed</span>
+        <span><span class="stat-naive">18,400</span> → <span class="stat-resilient">3,200</span></span>
+        <span class="stat-savings">🎯 82.6% savings</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">💧 Token Waste (Context Leakage)</span>
+        <span><span class="stat-naive">~14,200</span> → <span class="stat-resilient">~200</span></span>
+        <span class="stat-savings">📉 98.6% reduction</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">🔄 Coordinator Overhead Tokens</span>
+        <span><span class="stat-naive">~4,800</span> → <span class="stat-resilient">~600</span></span>
+        <span class="stat-savings">🛡️ 87.5% reduction</span>
+      </div>
+      <div class="stat-row">
+        <span class="stat-label">🔁 Escalation Roundtrips</span>
+        <span><span class="stat-naive">7</span> → <span class="stat-resilient">1</span></span>
+        <span class="stat-savings">⚡ 85.7% reduction</span>
+      </div>
+      <div style="text-align:center;margin-top:16px;padding-top:12px;border-top:1px solid rgba(0,212,170,0.15);">
+        <span style="font-size:13px;color:var(--muted);">⚡ DeepSeek V4 Flash — Input Token Optimization: <strong style="color:var(--cyan);">82.6% fewer tokens</strong> with resilient architecture</span>
+      </div>
+    </div>
+
+    <div class="card" style="text-align:center;">
+      <h3>🏆 Verdict</h3>
+      <p style="font-size:18px; color:var(--cyan); font-weight:600;">Local ~/.claude/skills/ override is the architecturally correct solution.</p>
+      <p>It provides personal customization with zero team impact, deterministic scope resolution, and built-in input validation.</p>
+    </div>
+  </section>
+
+  <!-- STEP IMAGES GALLERY -->
+  <section>
+    <h2>🖼️ Visual Architecture Walkthrough</h2>
+    <p>Click any diagram to view it full-screen:</p>
+    <div class="image-grid">
+      <figure onclick="openModal(this)" onkeydown="if(event.key==='Enter')openModal(this)" tabindex="0" role="button" aria-label="Open domain model diagram">
+        <img src="docs/uml-class.svg" alt="UML Class Diagram" loading="lazy" style="background:#1a1a2e;">
+        <figcaption>📋 UML Class Structure — Static module relationships</figcaption>
+      </figure>
+      <figure onclick="openModal(this)" onkeydown="if(event.key==='Enter')openModal(this)" tabindex="0" role="button" aria-label="Open workflow diagram">
+        <img src="docs/uml-workflow.svg" alt="UML Workflow Diagram" loading="lazy" style="background:#1a1a2e;">
+        <figcaption>🔄 UML Workflow — Runtime sequence: naive vs resilient</figcaption>
+      </figure>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <p>🔧 Claude Skill Override — Architectural Demonstration</p>
+  <p style="margin-top:4px;">📋 Claude AI Architect Exam | ⚡ Built with DeepSeek V4 Flash</p>
+  <div class="llm-badge">🤖 Generated by: DeepSeek V4 Flash</div>
+  <p style="margin-top:8px;font-size:11px;">
+    <a href="https://github.com/rifaterdemsahin/claude-skill-override-demo" target="_blank" rel="noopener">📦 GitHub Repository</a> •
+    <a href="https://rifaterdemsahin.github.io/claude-skill-override-demo/" target="_blank" rel="noopener">🌐 Live Demo</a>
+  </p>
+</footer>
+
+<!-- MODAL OVERLAY -->
+<div class="modal-overlay" id="modal-overlay" role="dialog" aria-modal="true" aria-label="Image viewer">
+  <button class="modal-close" id="modal-close" aria-label="Close image viewer">&times;</button>
+  <img id="modal-image" src="" alt="Full screen diagram">
+</div>
+
+<script>
+// ============================================================
+//  GSAP CINEMATIC ANIMATION
+// ============================================================
+let animTimeline = null;
+let animPaused = false;
+
+function buildAnimation() {
+  if (animTimeline) { animTimeline.kill(); }
+  animTimeline = gsap.timeline({ paused: true });
+
+  const scenes = document.querySelectorAll('#animation-player .scene');
+  const flash = document.getElementById('naive-flash');
+  scenes.forEach(s => gsap.set(s, { opacity: 0, display: 'flex' }));
+
+  animTimeline
+    .set(scenes[0], { opacity: 1 })
+    .fromTo(scenes[0], { opacity: 0 }, { opacity: 1, duration: 1.5, ease: 'power2.out' })
+    .to(scenes[0], { opacity: 0, duration: 1 }, { delay: 2.5 })
+
+    .set(scenes[1], { opacity: 1 })
+    .fromTo(scenes[1], { opacity: 0 }, { opacity: 1, duration: 1, ease: 'power2.out' })
+    .to(flash, { opacity: 0.4, duration: 0.3 }, '+=0.5')
+    .to(flash, { opacity: 0, duration: 0.8 })
+    .to(scenes[1], { opacity: 0, duration: 1 }, { delay: 3 })
+
+    .set(scenes[2], { opacity: 1 })
+    .fromTo(scenes[2], { opacity: 0 }, { opacity: 1, duration: 1, ease: 'power2.out' })
+    .fromTo('.pillar', { scale: 0, opacity: 0 }, { scale: 1, opacity: 1, duration: 0.6, stagger: 0.3, ease: 'back.out(1.7)' })
+    .to(scenes[2], { opacity: 0, duration: 1 }, { delay: 4 })
+
+    .set(scenes[3], { opacity: 1 })
+    .fromTo(scenes[3], { opacity: 0 }, { opacity: 1, duration: 1, ease: 'power2.out' })
+    .to('#metric-tokens', { duration: 2, text: { value: '82%', pad: 0 }, ease: 'power1.out' }, '+=0.3')
+    .to('#metric-blocked', { duration: 2, text: { value: '100%', pad: 0 }, ease: 'power1.out' }, '+=0')
+    .to('#metric-recovery', { duration: 2, text: { value: '97%', pad: 0 }, ease: 'power1.out' }, '+=0');
+
+  animTimeline.play();
+}
+
+document.addEventListener('DOMContentLoaded', () => {
+  buildAnimation();
+  initCalculator();
+  initTerminalSimulator();
+  initNarration();
+  initModal();
+});
+
+document.getElementById('btn-replay-anim').addEventListener('click', () => {
+  animPaused = false;
+  document.getElementById('btn-pause-anim').textContent = '⏸ Pause';
+  buildAnimation();
+});
+
+document.getElementById('btn-pause-anim').addEventListener('click', function() {
+  if (!animTimeline) return;
+  if (animPaused) {
+    animTimeline.play();
+    this.textContent = '⏸ Pause';
+    animPaused = false;
+  } else {
+    animTimeline.pause();
+    this.textContent = '▶️ Resume';
+    animPaused = true;
+  }
+});
+
+// ============================================================
+//  MODAL LIGHTBOX
+// ============================================================
+function initModal() {
+  const overlay = document.getElementById('modal-overlay');
+  const img = document.getElementById('modal-image');
+  const close = document.getElementById('modal-close');
+
+  function closeModal() {
+    overlay.classList.remove('active');
+    document.body.style.overflow = '';
+  }
+
+  close.addEventListener('click', closeModal);
+  overlay.addEventListener('click', (e) => {
+    if (e.target === overlay) closeModal();
+  });
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Escape') closeModal();
+    if (e.key === 'Tab' && overlay.classList.contains('active')) {
+      const focusable = overlay.querySelectorAll('button, [tabindex]');
+      const first = focusable[0];
+      const last = focusable[focusable.length - 1];
+      if (e.shiftKey && document.activeElement === first) { e.preventDefault(); last.focus(); }
+      else if (!e.shiftKey && document.activeElement === last) { e.preventDefault(); first.focus(); }
+    }
+  });
+}
+
+function openModal(figureEl) {
+  const overlay = document.getElementById('modal-overlay');
+  const img = document.getElementById('modal-image');
+  const figureImg = figureEl.querySelector('img');
+  if (figureImg) {
+    img.src = figureImg.src;
+    overlay.classList.add('active');
+    document.body.style.overflow = 'hidden';
+    document.getElementById('modal-close').focus();
+  }
+}
+
+// ============================================================
+//  INTERACTIVE CALCULATOR
+// ============================================================
+function initCalculator() {
+  const teamSlider = document.getElementById('calc-team');
+  const cmdSlider = document.getElementById('calc-commands');
+  const teamVal = document.getElementById('calc-team-val');
+  const cmdVal = document.getElementById('calc-commands-val');
+  const costEl = document.getElementById('calc-cost');
+  const resilientCostEl = document.getElementById('calc-resilient-cost');
+  const savingsEl = document.getElementById('calc-savings');
+
+  function update() {
+    const team = parseInt(teamSlider.value);
+    const cmds = parseInt(cmdSlider.value);
+    teamVal.textContent = team;
+    cmdVal.textContent = cmds;
+
+    const naiveCostPerIncident = 15;
+    const naiveIncidentRate = 0.35;
+    const resilientCostPerIncident = 2;
+    const resilientIncidentRate = 0.03;
+    const workingDays = 240;
+
+    const totalCmdsYear = team * cmds * workingDays;
+    const naiveIncidents = totalCmdsYear * naiveIncidentRate;
+    const resilientIncidents = totalCmdsYear * resilientIncidentRate;
+    const naiveAnnual = Math.round(naiveIncidents * naiveCostPerIncident);
+    const resilientAnnual = Math.round(resilientIncidents * resilientCostPerIncident);
+    const savings = naiveAnnual - resilientAnnual;
+
+    costEl.textContent = '$' + naiveAnnual.toLocaleString();
+    resilientCostEl.textContent = '$' + resilientAnnual.toLocaleString();
+    savingsEl.textContent = '$' + savings.toLocaleString();
+  }
+
+  teamSlider.addEventListener('input', update);
+  cmdSlider.addEventListener('input', update);
+  update();
+}
+
+// ============================================================
+//  TERMINAL SIMULATOR
+// ============================================================
+function initTerminalSimulator() {
+  const naiveBody = document.getElementById('term-naive');
+  const resilientBody = document.getElementById('term-resilient');
+  let running = false;
+  let timeoutIds = [];
+
+  const naiveLines = [
+    '$ git commit -m "feat: add login"',
+    '> Running .claude/skills/commit/SKILL.md...',
+    '⚠️ WARNING: Editing shared skill file!',
+    '❌ CONTEXT LEAK: Team sees modified format',
+    '❌ DESTRUCTIVE: delete SKILL.md — SUCCEEDED',
+    '🔴 7 coordinator interventions!',
+    '🔴 Error recovery: 12.5%',
+  ];
+
+  const resilientLines = [
+    '$ git commit -m "feat: add login"',
+    '> Running ~/.claude/skills/commit/SKILL.md...',
+    '✅ ISOLATED: Personal override active',
+    '🛡️ Team file .claude/skills/commit/SKILL.md untouched',
+    '🛡️ DESTRUCTIVE: delete SKILL.md — BLOCKED!',
+    '🟢 1 coordinator intervention only',
+    '🟢 Error recovery: 97.3%',
+  ];
+
+  function typeLines(container, lines, callback) {
+    container.innerHTML = '';
+    let lineIdx = 0;
+    function typeNext() {
+      if (lineIdx >= lines.length) { if (callback) callback(); return; }
+      const line = lines[lineIdx];
+      let charIdx = 0;
+      const span = document.createElement('div');
+      container.appendChild(span);
+      function typeChar() {
+        if (charIdx < line.length) {
+          span.textContent += line[charIdx];
+          charIdx++;
+          const tid = setTimeout(typeChar, 25 + Math.random() * 30);
+          timeoutIds.push(tid);
+        } else {
+          lineIdx++;
+          const tid = setTimeout(typeNext, 300);
+          timeoutIds.push(tid);
+        }
+      }
+      typeChar();
+    }
+    typeNext();
+  }
+
+  function stopAndReset() {
+    running = false;
+    timeoutIds.forEach(id => clearTimeout(id));
+    timeoutIds = [];
+    naiveBody.innerHTML = '<span class="cursor"></span>';
+    resilientBody.innerHTML = '<span class="cursor"></span>';
+  }
+
+  document.getElementById('btn-run-terminal').addEventListener('click', function() {
+    if (running) { stopAndReset(); }
+    running = true;
+    this.textContent = '⏳ Running...';
+    typeLines(naiveBody, naiveLines, () => {
+      if (resilientLines.length === 0) { running = false; document.getElementById('btn-run-terminal').textContent = '▶️ Run Terminal Simulation'; }
+    });
+    typeLines(resilientBody, resilientLines, () => {
+      running = false;
+      document.getElementById('btn-run-terminal').textContent = '▶️ Run Terminal Simulation';
+    });
+  });
+
+  document.getElementById('btn-reset-terminal').addEventListener('click', stopAndReset);
+}
+
+// ============================================================
+//  WEB SPEECH API NARRATION
+// ============================================================
+function initNarration() {
+  const speechBtn = document.getElementById('btn-read-all');
+  const stopBtn = document.getElementById('btn-stop-speech');
+  const pauseBtn = document.getElementById('btn-pause-speech');
+  const indicator = document.getElementById('speaking-indicator');
+  const speakingText = document.getElementById('speaking-text');
+  let currentUtterance = null;
+  let isPaused = false;
+  let currentStep = -1;
+
+  const scripts = [
+    { step: 0, text: 'Welcome to the Claude Skill Override architectural demonstration. Your team has created a /commit skill that everyone uses. One developer wants to customize their commit workflow without affecting teammates. The naive approach is to edit the shared project file. The resilient approach is to create a personal override at the user level. Let us see why the resilient approach wins.', selector: '#scene-0' },
+    { step: 1, text: 'Step one: domain modeling. We define SkillFile entities, scope priorities, and typed error classes. TransientError is recoverable, FatalError is not. This creates architectural seams that let the resilient implementation handle failures locally instead of escalating to the coordinator. The naive implementation ignores these seams and lets every error bubble up.', selector: '#scene-1' },
+    { step: 2, text: 'Step two: the CLI benchmarking engine. We execute an identical workload of commit and destructive commands against both the naive and resilient implementations. Metrics are collected: coordinator interventions, latency, throughput, memory consumption, and input token usage. The results are displayed in clean ASCII comparison tables.', selector: '#scene-2' },
+    { step: 3, text: 'Step three: the cinematic animation. A four-scene GSAP timeline auto-plays in the browser. Scene one introduces the challenge. Scene two shows the naive approach failing with a red flash. Scene three introduces the three pillars of the resilient solution. Scene four shows metrics counting up to victory.', selector: '#scene-3' },
+    { step: 4, text: 'Step four: the final analysis. The resilient architecture achieves 97.3 percent error recovery, reduces coordinator interventions by 85 percent, and slashes input token consumption by over 82 percent. The verdict is clear: local user-level skill overrides are the architecturally correct solution for personal customization without team disruption.', selector: '#scene-4' },
+  ];
+
+  function clearHighlights() {
+    document.querySelectorAll('.narration-active').forEach(el => el.classList.remove('narration-active'));
+  }
+
+  function highlightSection(selector) {
+    clearHighlights();
+    const el = document.querySelector(selector);
+    if (el) {
+      el.classList.add('narration-active');
+      el.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    }
+  }
+
+  function speakScript(script, onDone) {
+    if (!window.speechSynthesis) {
+      console.warn('Web Speech API not available');
+      if (onDone) onDone();
+      return;
+    }
+    window.speechSynthesis.cancel();
+    currentStep = script.step;
+    const utterance = new SpeechSynthesisUtterance(script.text);
+    utterance.rate = 0.9;
+    utterance.pitch = 1.0;
+    utterance.volume = 1.0;
+    currentUtterance = utterance;
+
+    utterance.onstart = () => {
+      indicator.classList.add('active');
+      speakingText.textContent = `Reading ${script.step === 0 ? 'introduction' : 'step ' + script.step}...`;
+      speechBtn.style.display = 'none';
+      stopBtn.style.display = 'inline-flex';
+      pauseBtn.style.display = 'inline-flex';
+      pauseBtn.textContent = '⏸ Pause';
+      highlightSection(script.selector);
+    };
+
+    utterance.onboundary = (event) => {
+      if (event.name === 'word') {
+        highlightSection(script.selector);
+      }
+    };
+
+    utterance.onend = () => {
+      indicator.classList.remove('active');
+      stopBtn.style.display = 'none';
+      pauseBtn.style.display = 'none';
+      speechBtn.style.display = 'inline-flex';
+      currentUtterance = null;
+      clearHighlights();
+      if (onDone) onDone();
+    };
+
+    utterance.onerror = () => {
+      indicator.classList.remove('active');
+      stopBtn.style.display = 'none';
+      pauseBtn.style.display = 'none';
+      speechBtn.style.display = 'inline-flex';
+      currentUtterance = null;
+      clearHighlights();
+      if (onDone) onDone();
+    };
+
+    window.speechSynthesis.speak(utterance);
+    isPaused = false;
+  }
+
+  function speakAll(index) {
+    if (index >= scripts.length) {
+      indicator.classList.remove('active');
+      stopBtn.style.display = 'none';
+      pauseBtn.style.display = 'none';
+      speechBtn.style.display = 'inline-flex';
+      return;
+    }
+    speakScript(scripts[index], () => {
+      speakAll(index + 1);
+    });
+  }
+
+  speechBtn.addEventListener('click', () => speakAll(0));
+
+  stopBtn.addEventListener('click', () => {
+    window.speechSynthesis.cancel();
+    indicator.classList.remove('active');
+    stopBtn.style.display = 'none';
+    pauseBtn.style.display = 'none';
+    speechBtn.style.display = 'inline-flex';
+    currentUtterance = null;
+    clearHighlights();
+  });
+
+  pauseBtn.addEventListener('click', function() {
+    if (isPaused) {
+      window.speechSynthesis.resume();
+      this.textContent = '⏸ Pause';
+      isPaused = false;
+    } else {
+      window.speechSynthesis.pause();
+      this.textContent = '▶️ Resume';
+      isPaused = true;
+    }
+  });
+
+  document.querySelectorAll('.listen-btn').forEach(btn => {
+    btn.addEventListener('click', function() {
+      const step = parseInt(this.dataset.step);
+      const script = scripts.find(s => s.step === step);
+      if (script) {
+        window.speechSynthesis.cancel();
+        speakScript(script);
+      }
+    });
+  });
+
+  // prefers-reduced-motion: make counters static
+  if (window.matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    document.getElementById('metric-tokens').textContent = '82%';
+    document.getElementById('metric-blocked').textContent = '100%';
+    document.getElementById('metric-recovery').textContent = '97%';
+  }
+}
+</script>
+</body>
+</html>

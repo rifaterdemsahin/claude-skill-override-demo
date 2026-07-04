@@ -1,0 +1,30 @@
+{
+  "name": "claude-skill-override-demo",
+  "version": "1.0.0",
+  "description": "Architectural demo proving why local ~/.claude/skills/ overrides are superior to editing shared project skill files",
+  "type": "module",
+  "main": "demo.js",
+  "bin": {
+    "skill-override-demo": "./demo.js"
+  },
+  "scripts": {
+    "start": "node demo.js",
+    "naive": "node demo.js --naive",
+    "resilient": "node demo.js --resilient",
+    "demo": "node demo.js",
+    "test": "node --experimental-vm-modules demo.js --test",
+    "verify": "node --check demo.js && node --check src/domain.js && node --check src/utils.js && node --check src/infrastructure.js && node --check src/subagent-naive.js && node --check src/subagent-resilient.js && node --check src/coordinator.js && echo '✅ All files parse successfully'"
+  },
+  "keywords": [
+    "claude-code",
+    "skill-override",
+    "architectural-demo",
+    "exam",
+    "resilient-architecture"
+  ],
+  "author": "",
+  "license": "MIT",
+  "engines": {
+    "node": ">=18.0.0"
+  }
+}

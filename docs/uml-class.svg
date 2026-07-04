@@ -1,0 +1,58 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600" font-family="monospace">
+  <rect width="800" height="600" fill="#1a1a2e"/>
+  <text x="30" y="40" fill="#00d4aa" font-size="20" font-weight="bold">📋 Claude Skill Override — Class Diagram</text>
+
+  <!-- SkillFile -->
+  <rect x="40" y="70" width="260" height="130" rx="6" fill="#16213e" stroke="#00d4aa" stroke-width="2"/>
+  <text x="60" y="100" fill="#00d4aa" font-size="14" font-weight="bold">📄 SkillFile</text>
+  <line x1="50" y1="110" x2="290" y2="110" stroke="#00d4aa" stroke-width="1" opacity="0.5"/>
+  <text x="60" y="130" fill="#ccc" font-size="12">- path: string</text>
+  <text x="60" y="148" fill="#ccc" font-size="12">- content: string</text>
+  <text x="60" y="166" fill="#ccc" font-size="12">- scope: 'user' | 'project' | 'system'</text>
+  <text x="60" y="184" fill="#999" font-size="11">+ describe(): string</text>
+
+  <!-- ResolutionResult -->
+  <rect x="350" y="70" width="280" height="130" rx="6" fill="#16213e" stroke="#e94560" stroke-width="2"/>
+  <text x="370" y="100" fill="#e94560" font-size="14" font-weight="bold">✅ ResolutionResult</text>
+  <line x1="360" y1="110" x2="620" y2="110" stroke="#e94560" stroke-width="1" opacity="0.5"/>
+  <text x="370" y="130" fill="#ccc" font-size="12">+ resolved: SkillFile</text>
+  <text x="370" y="148" fill="#ccc" font-size="12">+ source: string</text>
+  <text x="370" y="166" fill="#ccc" font-size="12">+ overriddenFiles: SkillFile[]</text>
+  <text x="370" y="184" fill="#999" font-size="11">+ describe(): string</text>
+
+  <!-- CommandRequest -->
+  <rect x="40" y="240" width="260" height="110" rx="6" fill="#16213e" stroke="#00a8e8" stroke-width="2"/>
+  <text x="60" y="270" fill="#00a8e8" font-size="14" font-weight="bold">📨 CommandRequest</text>
+  <line x1="50" y1="280" x2="290" y2="280" stroke="#00a8e8" stroke-width="1" opacity="0.5"/>
+  <text x="60" y="300" fill="#ccc" font-size="12">+ type: string</text>
+  <text x="60" y="318" fill="#ccc" font-size="12">+ payload: object</text>
+  <text x="60" y="336" fill="#ccc" font-size="12">+ metadata: object</text>
+
+  <!-- CommandResult -->
+  <rect x="350" y="240" width="280" height="110" rx="6" fill="#16213e" stroke="#00a8e8" stroke-width="2"/>
+  <text x="370" y="270" fill="#00a8e8" font-size="14" font-weight="bold">📨 CommandResult</text>
+  <line x1="360" y1="280" x2="620" y2="280" stroke="#00a8e8" stroke-width="1" opacity="0.5"/>
+  <text x="370" y="300" fill="#ccc" font-size="12">+ success: boolean</text>
+  <text x="370" y="318" fill="#ccc" font-size="12">+ data: object | null</text>
+  <text x="370" y="336" fill="#ccc" font-size="12">+ attemptLog: array</text>
+
+  <!-- Error classes -->
+  <rect x="40" y="390" width="260" height="90" rx="6" fill="#16213e" stroke="#ff6b6b" stroke-width="2"/>
+  <text x="60" y="420" fill="#ff6b6b" font-size="14" font-weight="bold">⚠️ TransientError</text>
+  <line x1="50" y1="430" x2="290" y2="430" stroke="#ff6b6b" stroke-width="1" opacity="0.5"/>
+  <text x="60" y="450" fill="#ccc" font-size="12">+ recoverable: true</text>
+  <text x="60" y="468" fill="#ccc" font-size="12">+ context: object</text>
+
+  <rect x="350" y="390" width="260" height="90" rx="6" fill="#16213e" stroke="#ff6b6b" stroke-width="2"/>
+  <text x="370" y="420" fill="#ff6b6b" font-size="14" font-weight="bold">🚫 FatalError</text>
+  <line x1="360" y1="430" x2="620" y2="430" stroke="#ff6b6b" stroke-width="1" opacity="0.5"/>
+  <text x="370" y="450" fill="#ccc" font-size="12">+ recoverable: false</text>
+  <text x="370" y="468" fill="#ccc" font-size="12">+ context: object</text>
+
+  <!-- interfaces implied -->
+  <rect x="40" y="510" width="570" height="70" rx="6" fill="#0f3460" stroke="#e94560" stroke-width="1.5" stroke-dasharray="5,3"/>
+  <text x="60" y="540" fill="#e94560" font-size="13" font-weight="bold">🔌 Duck-Typed Contract: resolve(name) → ResolutionResult | execute(name, cmd) → CommandResult</text>
+  <text x="60" y="562" fill="#999" font-size="11">Both NaiveSkillManager &amp; ResilientSkillManager implement this interface</text>
+
+  <text x="630" y="590" fill="#555" font-size="10">⚡ Built with DeepSeek V4 Flash</text>
+</svg>
